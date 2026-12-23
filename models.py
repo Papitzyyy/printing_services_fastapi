@@ -1,9 +1,9 @@
+from datetime import datetime, timezone
 from enum import Enum
 from typing import Optional
 from uuid import uuid4
-from datetime import datetime
 
-from sqlmodel import SQLModel, Field
+from sqlmodel import Field, SQLModel
 
 
 class PrintType(str, Enum):
@@ -12,12 +12,17 @@ class PrintType(str, Enum):
     photo = "photo"
 
 
+class Status(str, Enum):
+    pending = "pending"
+    completed = "completed"
+
+
 class Order(SQLModel, table=True):
-    id: Optional[str] = Field(default_factory=lambda: str(uuid4()), primary_key=True)
-    user_id: str
+    id: str = Field(default_factory=lambda: str(uuid4()), primary_key=True)
+    user_id: str = Field(index=True)
     pages: int
     print_type: PrintType
     filename: Optional[str] = None
-    status: str = Field(default="pending")
+    status: Status = Field(default=Status.pending)
     cost: float
-    created_at: datetime = Field(default_factory=datetime.utcnow)
+    created_at: datetime = Field(default_factory=lambda: datetime.now(timezone.utc))

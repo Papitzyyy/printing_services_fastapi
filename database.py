@@ -1,8 +1,13 @@
-from sqlmodel import SQLModel, create_engine, Session
+import os
 
-# simple SQLite engine for conceptual model
-DATABASE_URL = "sqlite:///./papiprints.db"
-engine = create_engine(DATABASE_URL, echo=True)
+from sqlmodel import Session, SQLModel, create_engine
+
+# SQLite by default. Set DATABASE_URL to use another database.
+DATABASE_URL = os.getenv("DATABASE_URL", "sqlite:///./papiprints.db")
+
+# FastAPI answers requests on several threads, which SQLite blocks unless told otherwise.
+options = {"check_same_thread": False} if DATABASE_URL.startswith("sqlite") else {}
+engine = create_engine(DATABASE_URL, connect_args=options)
 
 
 def init_db():
@@ -10,4 +15,5 @@ def init_db():
 
 
 def get_session():
-    return Session(engine)
+    with Session(engine) as session:
+        yield session

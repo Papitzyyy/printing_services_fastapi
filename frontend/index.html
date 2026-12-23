@@ -1,551 +1,343 @@
 <!DOCTYPE html>
 <html lang="en">
 <head>
-    <meta charset="UTF-8">
-    <meta name="viewport" content="width=device-width, initial-scale=1.0">
-    <title>Papiprints - Student Printing Portal</title>
-    <style>
-        * {
-            margin: 0;
-            padding: 0;
-            box-sizing: border-box;
-        }
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<meta name="color-scheme" content="light dark">
+<title>Papiprints - Campus Printing</title>
+<style>
+  :root {
+    --bg: #eef1f6; --ink: #14171f; --soft: #5b6474; --glass: rgba(255,255,255,.58); --field: rgba(255,255,255,.75);
+    --edge: rgba(255,255,255,.85); --line: rgba(20,23,31,.09); --accent: #2f5bea; --accent-soft: rgba(47,91,234,.12);
+    --ok: #0f7a4d; --ok-soft: rgba(16,150,95,.14); --wait: #9a5b00; --wait-soft: rgba(230,150,0,.16); --bad: #c02b3c;
+    --shadow: 0 18px 50px -22px rgba(25,40,80,.35); --blob: .42;
+    --spring: cubic-bezier(.34,1.56,.64,1);
+  }
+  :root[data-theme="dark"] {
+    --bg: #0b0d12; --ink: #eef1f8; --soft: #9aa3b5; --glass: rgba(28,32,44,.55); --field: rgba(255,255,255,.06);
+    --edge: rgba(255,255,255,.11); --line: rgba(255,255,255,.09); --accent: #7c9bff; --accent-soft: rgba(124,155,255,.18);
+    --ok: #5fdba3; --ok-soft: rgba(60,210,140,.16); --wait: #ffc766; --wait-soft: rgba(255,180,60,.16); --bad: #ff8b97;
+    --shadow: 0 18px 50px -22px rgba(0,0,0,.8); --blob: .26;
+  }
+  * { box-sizing: border-box; margin: 0; padding: 0; }
+  [hidden] { display: none !important; }
+  body { font: 16px/1.5 -apple-system, BlinkMacSystemFont, "Segoe UI Variable Text", "Segoe UI", Roboto, sans-serif; color: var(--ink); background: var(--bg); min-height: 100vh; -webkit-font-smoothing: antialiased; }
 
-        body {
-            font-family: 'Segoe UI', Tahoma, Geneva, Verdana, sans-serif;
-            background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
-            min-height: 100vh;
-            padding: 20px;
-        }
+  /* Three soft drops of printer ink behind the glass. */
+  .ink { position: fixed; inset: 0; overflow: hidden; z-index: -1; }
+  .ink i { position: absolute; width: 46vmax; aspect-ratio: 1; border-radius: 50%; filter: blur(70px); opacity: var(--blob); animation: drift 22s ease-in-out infinite alternate; }
+  .ink i:nth-child(1) { background: #19c3e6; top: -18vmax; left: -12vmax; }
+  .ink i:nth-child(2) { background: #f0479b; top: 24%; right: -20vmax; animation-delay: -8s; }
+  .ink i:nth-child(3) { background: #ffd23f; bottom: -24vmax; left: 12%; animation-delay: -15s; }
+  @keyframes drift { to { transform: translate(5vmax, 4vmax) scale(1.08); } }
 
-        .container {
-            max-width: 900px;
-            margin: 0 auto;
-            background: white;
-            padding: 40px;
-            border-radius: 15px;
-            box-shadow: 0 10px 40px rgba(0, 0, 0, 0.2);
-        }
+  main { width: min(560px, 100% - 32px); margin: 0 auto; padding: 28px 0 56px; }
+  header { display: flex; justify-content: space-between; align-items: center; gap: 12px; margin-bottom: 22px; }
+  h1 { font-size: 1.6rem; letter-spacing: -.035em; line-height: 1.1; }
+  header p, .hint { color: var(--soft); font-size: .9rem; }
 
-        h1 {
-            color: #333;
-            margin-bottom: 30px;
-            text-align: center;
-            font-size: 2.5em;
-        }
+  .glass { background: var(--glass); border: 1px solid var(--edge); box-shadow: var(--shadow); backdrop-filter: blur(24px) saturate(170%); -webkit-backdrop-filter: blur(24px) saturate(170%); }
+  .card { border-radius: 26px; padding: 22px; }
+  button { font: inherit; color: inherit; cursor: pointer; border: 0; background: none; transition: transform .45s var(--spring), background-color .2s, color .2s; }
+  button:active { transform: scale(.94); }
+  button:disabled { opacity: .55; cursor: default; }
+  :focus-visible { outline: 2px solid var(--accent); outline-offset: 2px; }
 
-        h2 {
-            color: #555;
-            margin-bottom: 20px;
-            font-size: 1.8em;
-            border-bottom: 3px solid #667eea;
-            padding-bottom: 10px;
-        }
+  .theme { width: 44px; height: 44px; border-radius: 50%; display: grid; place-items: center; flex: none; }
 
-        .form-group {
-            margin-bottom: 20px;
-        }
+  .tabs { position: relative; display: grid; grid-template-columns: repeat(3, 1fr); padding: 5px; border-radius: 99px; margin-bottom: 16px; }
+  .tabs button { position: relative; padding: 10px 4px; font-weight: 600; font-size: .93rem; color: var(--soft); }
+  .tabs button[aria-selected="true"] { color: var(--ink); }
+  .pill { position: absolute; top: 5px; bottom: 5px; left: 5px; width: calc((100% - 10px) / 3); border-radius: 99px; background: var(--field); border: 1px solid var(--edge); box-shadow: 0 4px 14px -6px rgba(20,30,60,.3); transition: transform .55s var(--spring); }
 
-        label {
-            display: block;
-            font-weight: 600;
-            margin-bottom: 8px;
-            color: #333;
-        }
+  section { animation: rise .45s var(--spring); }
+  @keyframes rise { from { opacity: 0; transform: translateY(12px) scale(.985); } }
 
-        input, select {
-            width: 100%;
-            padding: 12px;
-            border: 2px solid #ddd;
-            border-radius: 8px;
-            font-size: 1em;
-            font-family: Arial, sans-serif;
-            transition: border-color 0.3s;
-        }
+  label, legend { display: block; font-size: .82rem; font-weight: 600; color: var(--soft); margin-bottom: 7px; }
+  input { width: 100%; font: inherit; color: var(--ink); background: var(--field); border: 1px solid var(--line); border-radius: 14px; padding: 12px 14px; }
+  input::placeholder { color: var(--soft); opacity: .7; }
+  .row { margin-bottom: 18px; }
+  fieldset { border: 0; }
 
-        input:focus, select:focus {
-            outline: none;
-            border-color: #667eea;
-            box-shadow: 0 0 5px rgba(102, 126, 234, 0.3);
-        }
+  .types { display: grid; grid-template-columns: repeat(3, 1fr); gap: 8px; }
+  .types input { position: absolute; opacity: 0; width: 1px; height: 1px; }
+  .types span { display: block; height: 100%; text-align: center; padding: 14px 6px; border-radius: 16px; background: var(--field); border: 1.5px solid var(--line); cursor: pointer; transition: transform .45s var(--spring), border-color .2s, background-color .2s; }
+  .types b { display: block; font-size: .92rem; line-height: 1.25; }
+  .types small { color: var(--soft); font-size: .78rem; }
+  .types i { display: block; width: 18px; height: 18px; margin: 0 auto 8px; border-radius: 50%; }
+  .types input:checked + span { border-color: var(--accent); background: var(--accent-soft); transform: scale(1.03); }
+  .types input:focus-visible + span { outline: 2px solid var(--accent); outline-offset: 2px; }
 
-        button {
-            padding: 12px 30px;
-            background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
-            color: white;
-            border: none;
-            border-radius: 8px;
-            cursor: pointer;
-            font-weight: 600;
-            font-size: 1em;
-            transition: transform 0.2s, box-shadow 0.2s;
-            margin-right: 10px;
-            margin-top: 10px;
-        }
+  .stepper { display: grid; grid-template-columns: 48px 1fr 48px; gap: 8px; }
+  .stepper button { border-radius: 14px; background: var(--field); border: 1px solid var(--line); font-size: 1.3rem; }
+  .stepper input { text-align: center; font-weight: 700; font-size: 1.15rem; -moz-appearance: textfield; }
+  .stepper input::-webkit-inner-spin-button { -webkit-appearance: none; }
 
-        button:hover {
-            transform: translateY(-2px);
-            box-shadow: 0 5px 20px rgba(102, 126, 234, 0.4);
-        }
+  .total { display: flex; justify-content: space-between; align-items: baseline; border-top: 1px solid var(--line); padding-top: 16px; margin-bottom: 14px; }
+  .total output { font-size: 2rem; font-weight: 800; letter-spacing: -.04em; font-variant-numeric: tabular-nums; }
+  .primary { width: 100%; padding: 14px; border-radius: 16px; background: var(--ink); color: var(--bg); font-weight: 700; }
 
-        button:active {
-            transform: translateY(0);
-        }
+  .message { margin-top: 14px; padding: 12px 14px; border-radius: 14px; font-size: .92rem; background: var(--ok-soft); color: var(--ok); animation: rise .4s var(--spring); }
+  .message.error { background: rgba(220,50,70,.13); color: var(--bad); }
 
-        .tab-buttons {
-            display: flex;
-            gap: 10px;
-            margin-bottom: 30px;
-            flex-wrap: wrap;
-            border-bottom: 2px solid #eee;
-            padding-bottom: 15px;
-        }
+  .search { display: flex; gap: 8px; }
+  .search input { min-width: 0; }
+  .search .primary { width: auto; padding: 0 20px; flex: none; white-space: nowrap; }
 
-        .tab-button {
-            padding: 10px 20px;
-            background: #f5f5f5;
-            color: #666;
-            border: 2px solid transparent;
-            border-radius: 8px 8px 0 0;
-            cursor: pointer;
-            font-weight: 600;
-            transition: all 0.3s;
-            margin: 0;
-        }
+  .count { margin: 16px 2px 8px; }
+  ul { list-style: none; display: grid; gap: 8px; }
+  li { display: flex; align-items: center; justify-content: space-between; gap: 12px; padding: 14px 16px; border-radius: 18px; background: var(--field); border: 1px solid var(--line); animation: rise .45s var(--spring) backwards; }
+  li div { min-width: 0; }
+  li strong { display: block; overflow-wrap: anywhere; line-height: 1.35; }
+  li small { color: var(--soft); font-size: .8rem; }
+  .side { flex: none; text-align: right; display: grid; justify-items: end; gap: 6px; }
+  .side b { font-variant-numeric: tabular-nums; }
+  .badge { font-size: .74rem; font-weight: 700; padding: 3px 10px; border-radius: 99px; background: var(--wait-soft); color: var(--wait); text-transform: capitalize; }
+  .badge.completed { background: var(--ok-soft); color: var(--ok); }
+  .done { padding: 7px 13px; border-radius: 99px; background: var(--accent-soft); color: var(--accent); font-weight: 700; font-size: .82rem; }
+  .empty { text-align: center; padding: 30px 10px 8px; color: var(--soft); font-size: .93rem; }
 
-        .tab-button:hover {
-            background: #efefef;
-            transform: none;
-            box-shadow: none;
-        }
-
-        .tab-button.active {
-            background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
-            color: white;
-            border-bottom: 3px solid #667eea;
-        }
-
-        .tab-content {
-            display: none;
-        }
-
-        .tab-content.active {
-            display: block;
-            animation: fadeIn 0.3s ease-in;
-        }
-
-        @keyframes fadeIn {
-            from { opacity: 0; }
-            to { opacity: 1; }
-        }
-
-        .message {
-            margin-top: 20px;
-            padding: 15px;
-            border-radius: 8px;
-            display: none;
-            border-left: 5px solid;
-        }
-
-        .message.show {
-            display: block;
-        }
-
-        .message.success {
-            background-color: #d4edda;
-            border-color: #28a745;
-            color: #155724;
-        }
-
-        .message.error {
-            background-color: #f8d7da;
-            border-color: #dc3545;
-            color: #721c24;
-        }
-
-        .message.info {
-            background-color: #d1ecf1;
-            border-color: #17a2b8;
-            color: #0c5460;
-        }
-
-        .message h3 {
-            margin-top: 0;
-        }
-
-        .message p {
-            margin: 5px 0;
-        }
-
-        table {
-            width: 100%;
-            border-collapse: collapse;
-            margin-top: 20px;
-            box-shadow: 0 2px 8px rgba(0, 0, 0, 0.1);
-            border-radius: 8px;
-            overflow: hidden;
-        }
-
-        table th {
-            background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
-            color: white;
-            padding: 15px;
-            text-align: left;
-            font-weight: 600;
-        }
-
-        table td {
-            padding: 12px 15px;
-            border-bottom: 1px solid #eee;
-        }
-
-        table tr:hover {
-            background-color: #f9f9f9;
-        }
-
-        table tr:last-child td {
-            border-bottom: none;
-        }
-
-        .cost-display {
-            background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
-            color: white;
-            padding: 15px;
-            border-radius: 8px;
-            font-size: 1.3em;
-            font-weight: bold;
-            margin: 15px 0;
-            text-align: center;
-        }
-
-        .action-button {
-            padding: 8px 15px;
-            background: #28a745;
-            color: white;
-            border: none;
-            border-radius: 5px;
-            cursor: pointer;
-            font-size: 0.9em;
-        }
-
-        .action-button:hover {
-            background: #218838;
-        }
-
-        .search-box {
-            max-width: 400px;
-            margin-bottom: 20px;
-        }
-
-        .search-box input {
-            margin-bottom: 10px;
-        }
-
-        .no-data {
-            text-align: center;
-            padding: 30px;
-            color: #999;
-            font-size: 1.1em;
-        }
-
-        @media (max-width: 600px) {
-            .container {
-                padding: 20px;
-            }
-
-            h1 {
-                font-size: 1.8em;
-            }
-
-            h2 {
-                font-size: 1.3em;
-            }
-
-            .tab-buttons {
-                flex-direction: column;
-            }
-
-            .tab-button {
-                width: 100%;
-                border-radius: 8px;
-            }
-
-            button {
-                width: 100%;
-                margin-right: 0;
-            }
-        }
-    </style>
+  @media (max-width: 420px) { .card { padding: 18px; } .types b { font-size: .84rem; } }
+  @media (prefers-reduced-motion: reduce) { *, *::before, *::after { animation: none !important; transition: none !important; } }
+</style>
 </head>
 <body>
-    <div class="container">
-        <h1>🖨️ Papiprints</h1>
-        <p style="text-align: center; color: #666; margin-bottom: 30px;">Campus Printing Services Portal</p>
+<div class="ink" aria-hidden="true"><i></i><i></i><i></i></div>
 
-        <!-- Tab Navigation -->
-        <div class="tab-buttons">
-            <button class="tab-button active" onclick="switchTab(event, 'submit')">📝 Submit Order</button>
-            <button class="tab-button" onclick="switchTab(event, 'history')">📋 My Orders</button>
-            <button class="tab-button" onclick="switchTab(event, 'admin')">⚙️ Admin Panel</button>
-        </div>
-
-        <!-- TAB 1: Submit Order -->
-        <div id="submit" class="tab-content active">
-            <h2>Submit New Print Order</h2>
-
-            <div class="form-group">
-                <label>👤 Student ID:</label>
-                <input type="text" id="userId" placeholder="e.g. student_001" />
-            </div>
-
-            <div class="form-group">
-                <label>📄 Number of Pages:</label>
-                <input type="number" id="pages" placeholder="e.g. 10" min="1" />
-            </div>
-
-            <div class="form-group">
-                <label>🎨 Print Type:</label>
-                <select id="printType" onchange="calculateCost()">
-                    <option value="black_white">🖤 Black & White (PHP 2.00/page)</option>
-                    <option value="colored">🌈 Colored (PHP 5.00/page)</option>
-                    <option value="photo">📸 Photo Paper (PHP 20.00/page)</option>
-                </select>
-            </div>
-
-            <div class="form-group">
-                <label>📎 Filename (optional):</label>
-                <input type="text" id="filename" placeholder="e.g. assignment.pdf" />
-            </div>
-
-            <div class="cost-display">
-                Estimated Cost: <span id="costDisplay">PHP 0.00</span>
-            </div>
-
-            <button onclick="submitOrder()">🚀 Submit Order</button>
-
-            <div id="submitResult" class="message"></div>
-        </div>
-
-        <!-- TAB 2: My Orders (History) -->
-        <div id="history" class="tab-content">
-            <h2>My Print Orders</h2>
-
-            <div class="search-box">
-                <label>🔍 Enter Student ID:</label>
-                <input type="text" id="studentIdForHistory" placeholder="e.g. student_001" />
-                <button onclick="fetchStudentOrders()">Search Orders</button>
-            </div>
-
-            <div id="ordersTable"></div>
-            <div id="historyResult" class="message"></div>
-        </div>
-
-        <!-- TAB 3: Admin View -->
-        <div id="admin" class="tab-content">
-            <h2>Admin - All Print Orders</h2>
-
-            <button onclick="fetchAllOrders()">🔄 Refresh All Orders</button>
-
-            <div id="adminTable"></div>
-            <div id="adminResult" class="message"></div>
-        </div>
+<main>
+  <header>
+    <div>
+      <h1>Papiprints</h1>
+      <p>Campus printing, without the line.</p>
     </div>
+    <button class="theme glass" id="theme" aria-label="Switch light or dark">
+      <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><circle cx="12" cy="12" r="8.5"/><path d="M12 3.5a8.5 8.5 0 0 1 0 17z" fill="currentColor"/></svg>
+    </button>
+  </header>
 
-    <script>
-        const API_URL = 'http://127.0.0.1:8000';
+  <nav class="tabs glass" role="tablist">
+    <span class="pill" id="pill"></span>
+    <button role="tab" aria-selected="true" data-tab="submit">New order</button>
+    <button role="tab" aria-selected="false" data-tab="history">My orders</button>
+    <button role="tab" aria-selected="false" data-tab="admin">Staff</button>
+  </nav>
 
-        const PRICES = {
-            'black_white': 2.0,
-            'colored': 5.0,
-            'photo': 20.0
-        };
+  <section id="submit" class="card glass">
+    <form id="orderForm" novalidate>
+      <div class="row">
+        <label for="userId">Student ID</label>
+        <input id="userId" maxlength="32" placeholder="2023-0001" autocomplete="off">
+      </div>
 
-        // Tab Switching
-        function switchTab(event, tabName) {
-            // Hide all tabs
-            document.querySelectorAll('.tab-content').forEach(tab => {
-                tab.classList.remove('active');
-            });
+      <fieldset class="row">
+        <legend>Print type</legend>
+        <div class="types" id="types"></div>
+      </fieldset>
 
-            // Remove active class from all buttons
-            document.querySelectorAll('.tab-button').forEach(btn => {
-                btn.classList.remove('active');
-            });
+      <div class="row">
+        <label for="pages">Pages</label>
+        <div class="stepper">
+          <button type="button" data-step="-1" aria-label="One page less">&minus;</button>
+          <input id="pages" type="number" inputmode="numeric" min="1" max="500" value="1">
+          <button type="button" data-step="1" aria-label="One page more">+</button>
+        </div>
+      </div>
 
-            // Show selected tab
-            document.getElementById(tabName).classList.add('active');
+      <div class="row">
+        <label for="filename">File name (optional)</label>
+        <input id="filename" maxlength="120" placeholder="assignment.pdf" autocomplete="off">
+      </div>
 
-            // Highlight button
-            event.target.classList.add('active');
-        }
+      <div class="total"><span class="hint">Estimated cost</span><output id="cost">PHP 0.00</output></div>
+      <button class="primary" id="send">Send order</button>
+    </form>
+    <p class="message" id="submitResult" role="status" hidden></p>
+  </section>
 
-        // Calculate cost in real-time
-        function calculateCost() {
-            const pages = parseInt(document.getElementById('pages').value) || 0;
-            const printType = document.getElementById('printType').value;
-            const price = PRICES[printType];
-            const totalCost = pages * price;
-            document.getElementById('costDisplay').innerText = `PHP ${totalCost.toFixed(2)}`;
-        }
+  <section id="history" class="card glass" hidden>
+    <form id="historyForm">
+      <label for="historyId">Student ID</label>
+      <div class="search">
+        <input id="historyId" maxlength="32" placeholder="2023-0001" autocomplete="off">
+        <button class="primary">Search</button>
+      </div>
+    </form>
+    <p class="message error" id="historyError" role="alert" hidden></p>
+    <p class="hint count" id="historyCount"></p>
+    <ul id="historyList"></ul>
+    <p class="empty" id="historyEmpty">Type your student ID to see your orders.</p>
+  </section>
 
-        // Add listener for pages input
-        document.getElementById('pages').addEventListener('input', calculateCost);
+  <section id="admin" class="card glass" hidden>
+    <form id="adminForm">
+      <label for="adminKey">Admin key</label>
+      <div class="search">
+        <input id="adminKey" type="password" autocomplete="off">
+        <button class="primary">Show orders</button>
+      </div>
+    </form>
+    <p class="message error" id="adminError" role="alert" hidden></p>
+    <p class="hint count" id="adminCount"></p>
+    <ul id="adminList"></ul>
+    <p class="empty" id="adminEmpty">Enter the staff key to see the queue.</p>
+  </section>
+</main>
 
-        // Submit New Order
-        async function submitOrder() {
-            const userId = document.getElementById('userId').value.trim();
-            const pages = parseInt(document.getElementById('pages').value);
-            const printType = document.getElementById('printType').value;
-            const filename = document.getElementById('filename').value.trim();
+<script>
+  const $ = id => document.getElementById(id);
+  const NAMES = { black_white: 'Black & white', colored: 'Colored', photo: 'Photo paper' };
+  const DOTS = { black_white: 'linear-gradient(135deg,#14171f 50%,#c9ced8 50%)', colored: 'conic-gradient(#19c3e6,#f0479b,#ffd23f,#19c3e6)', photo: 'linear-gradient(135deg,#7ad7f0,#f7a8cd)' };
+  const peso = value => `PHP ${value.toFixed(2)}`;
+  let prices = {};
 
-            if (!userId || !pages) {
-                showMessage('submitResult', 'error', '❌ Please fill in Student ID and Pages');
-                return;
-            }
+  // Anything a person typed is made harmless before it goes into the page.
+  const safe = value => String(value ?? '').replace(/[&<>"']/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
 
-            try {
-                const response = await fetch(`${API_URL}/orders`, {
-                    method: 'POST',
-                    headers: {
-                        'Content-Type': 'application/json',
-                    },
-                    body: JSON.stringify({
-                        user_id: userId,
-                        pages: pages,
-                        print_type: printType,
-                        filename: filename || null
-                    })
-                });
+  // One place for requests: returns the data, or throws a readable message.
+  async function api(path, options) {
+    const response = await fetch(path, options).catch(() => { throw new Error('Cannot reach the server.'); });
+    const data = await response.json();
+    if (response.ok) return data;
+    const detail = data.detail;
+    throw new Error(Array.isArray(detail) ? detail.map(d => `${d.loc.at(-1)}: ${d.msg}`).join('. ') : detail || 'Something went wrong.');
+  }
 
-                const data = await response.json();
+  function say(id, text, isError) {
+    const box = $(id);
+    box.hidden = !text;
+    box.textContent = text;
+    box.classList.toggle('error', !!isError);
+  }
 
-                if (response.ok) {
-                    showMessage('submitResult', 'success', `
-                        <h3>✅ Order Created Successfully!</h3>
-                        <p><strong>Order ID:</strong> <code>${data.id}</code></p>
-                        <p><strong>Student:</strong> ${data.user_id}</p>
-                        <p><strong>Pages:</strong> ${data.pages}</p>
-                        <p><strong>Print Type:</strong> ${data.print_type.replace('_', ' ').toUpperCase()}</p>
-                        <p><strong>Total Cost:</strong> <strong>PHP ${data.cost.toFixed(2)}</strong></p>
-                        <p><strong>Status:</strong> ${data.status}</p>
-                        <p><strong>Created:</strong> ${new Date(data.created_at).toLocaleString()}</p>
-                    `);
-                    // Clear form
-                    document.getElementById('userId').value = '';
-                    document.getElementById('pages').value = '';
-                    document.getElementById('filename').value = '';
-                    calculateCost();
-                } else {
-                    showMessage('submitResult', 'error', `❌ Error: ${data.detail || 'Unknown error'}`);
-                }
-            } catch (error) {
-                showMessage('submitResult', 'error', `❌ Connection Error: ${error.message}<br>Make sure the backend is running at ${API_URL}`);
-            }
-        }
+  // Theme: follows the device until the button is pressed.
+  const root = document.documentElement;
+  root.dataset.theme = localStorage.theme || (matchMedia('(prefers-color-scheme: dark)').matches ? 'dark' : 'light');
+  $('theme').onclick = () => { root.dataset.theme = localStorage.theme = root.dataset.theme === 'dark' ? 'light' : 'dark'; };
 
-        // Fetch Student Orders
-        async function fetchStudentOrders() {
-            const studentId = document.getElementById('studentIdForHistory').value.trim();
-            if (!studentId) {
-                showMessage('historyResult', 'error', '❌ Please enter a Student ID');
-                return;
-            }
+  // Tabs
+  const tabs = [...document.querySelectorAll('[role="tab"]')];
+  tabs.forEach((tab, index) => tab.onclick = () => {
+    tabs.forEach(other => {
+      other.setAttribute('aria-selected', other === tab);
+      $(other.dataset.tab).hidden = other !== tab;
+    });
+    $('pill').style.transform = `translateX(${index * 100}%)`;
+  });
 
-            try {
-                const response = await fetch(`${API_URL}/users/${studentId}/orders`);
-                const orders = await response.json();
+  // New order
+  const chosen = () => document.querySelector('input[name="type"]:checked')?.value;
+  const showCost = () => { $('cost').textContent = peso((prices[chosen()] || 0) * (parseInt($('pages').value) || 0)); };
 
-                if (Array.isArray(orders) && orders.length > 0) {
-                    let tableHTML = '<table><tr><th>Order ID</th><th>Pages</th><th>Type</th><th>Cost (PHP)</th><th>Status</th><th>Created</th></tr>';
-                    orders.forEach(order => {
-                        const statusColor = order.status === 'completed' ? '#d4edda' : '#fff3cd';
-                        tableHTML += `<tr style="background-color: ${statusColor}">
-                            <td><code>${order.id.substring(0, 8)}...</code></td>
-                            <td>${order.pages}</td>
-                            <td>${order.print_type.replace('_', ' ')}</td>
-                            <td><strong>PHP ${order.cost.toFixed(2)}</strong></td>
-                            <td><strong>${order.status}</strong></td>
-                            <td>${new Date(order.created_at).toLocaleDateString()}</td>
-                        </tr>`;
-                    });
-                    tableHTML += '</table>';
-                    document.getElementById('ordersTable').innerHTML = tableHTML;
-                    showMessage('historyResult', 'success', `✅ Found ${orders.length} order(s) for ${studentId}`);
-                } else {
-                    document.getElementById('ordersTable').innerHTML = '<div class="no-data">No orders found for this student</div>';
-                    showMessage('historyResult', 'info', 'ℹ️ This student has not submitted any orders yet.');
-                }
-            } catch (error) {
-                showMessage('historyResult', 'error', `❌ Error: ${error.message}`);
-            }
-        }
+  document.querySelectorAll('[data-step]').forEach(button => button.onclick = () => {
+    const next = (parseInt($('pages').value) || 0) + Number(button.dataset.step);
+    $('pages').value = Math.min(500, Math.max(1, next));
+    showCost();
+  });
+  $('pages').oninput = showCost;
+  $('types').onchange = showCost;
 
-        // Fetch All Orders (Admin)
-        async function fetchAllOrders() {
-            try {
-                const response = await fetch(`${API_URL}/orders`);
-                const orders = await response.json();
+  $('orderForm').onsubmit = async event => {
+    event.preventDefault();
+    const userId = $('userId').value.trim(), pages = Number($('pages').value);
+    if (!userId) return say('submitResult', 'Enter your student ID.', true);
+    if (!Number.isInteger(pages) || pages < 1 || pages > 500) return say('submitResult', 'Pages must be from 1 to 500.', true);
+    $('send').disabled = true;
+    try {
+      const order = await api('/orders', {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({ user_id: userId, pages, print_type: chosen(), filename: $('filename').value.trim() || null })
+      });
+      say('submitResult', `Order sent. ${peso(order.cost)} for ${order.pages} page(s). Order ${order.id.slice(0, 8)}.`);
+      $('filename').value = '';
+      $('pages').value = 1;
+      showCost();
+    } catch (error) {
+      say('submitResult', error.message, true);
+    } finally {
+      $('send').disabled = false;
+    }
+  };
 
-                if (Array.isArray(orders) && orders.length > 0) {
-                    let tableHTML = '<table><tr><th>Student</th><th>Pages</th><th>Type</th><th>Cost (PHP)</th><th>Status</th><th>Created</th><th>Action</th></tr>';
-                    orders.forEach(order => {
-                        const statusColor = order.status === 'completed' ? '#d4edda' : '#fff3cd';
-                        tableHTML += `<tr style="background-color: ${statusColor}">
-                            <td><strong>${order.user_id}</strong></td>
-                            <td>${order.pages}</td>
-                            <td>${order.print_type.replace('_', ' ')}</td>
-                            <td><strong>PHP ${order.cost.toFixed(2)}</strong></td>
-                            <td><span style="padding: 5px 10px; background: ${order.status === 'completed' ? '#28a745' : '#ffc107'}; color: white; border-radius: 5px;">${order.status}</span></td>
-                            <td>${new Date(order.created_at).toLocaleDateString()}</td>
-                            <td>
-                                ${order.status !== 'completed' ? `<button class="action-button" onclick="updateOrderStatus('${order.id}')">✓ Mark Done</button>` : '<span style="color: #28a745;">✓ Done</span>'}
-                            </td>
-                        </tr>`;
-                    });
-                    tableHTML += '</table>';
-                    document.getElementById('adminTable').innerHTML = tableHTML;
-                    showMessage('adminResult', 'success', `✅ Total orders: ${orders.length}`);
-                } else {
-                    document.getElementById('adminTable').innerHTML = '<div class="no-data">No orders in system yet</div>';
-                }
-            } catch (error) {
-                showMessage('adminResult', 'error', `❌ Error: ${error.message}`);
-            }
-        }
+  // Lists
+  const row = (order, index, staff) => `
+    <li style="animation-delay:${Math.min(index, 8) * 40}ms">
+      <div>
+        <strong>${safe(order.filename || NAMES[order.print_type])}</strong>
+        <small>${staff ? safe(order.user_id) + ' · ' : ''}${order.pages} page(s) · ${NAMES[order.print_type]} · ${new Date(order.created_at).toLocaleDateString()}</small>
+      </div>
+      <div class="side">
+        <b>${peso(order.cost)}</b>
+        ${staff && order.status === 'pending'
+          ? `<button class="done" data-id="${safe(order.id)}">Mark done</button>`
+          : `<span class="badge ${order.status}">${order.status}</span>`}
+      </div>
+    </li>`;
 
-        // Update Order Status (Admin)
-        async function updateOrderStatus(orderId) {
-            try {
-                const response = await fetch(`${API_URL}/orders/${orderId}/status`, {
-                    method: 'PATCH',
-                    headers: {
-                        'Content-Type': 'application/json',
-                    },
-                    body: JSON.stringify({ status: 'completed' })
-                });
+  function showList(name, orders, emptyText, countText, staff) {
+    $(`${name}List`).innerHTML = orders.map((order, index) => row(order, index, staff)).join('');
+    $(`${name}Count`).textContent = orders.length ? countText : '';
+    $(`${name}Empty`).textContent = emptyText;
+    $(`${name}Empty`).hidden = orders.length > 0;
+  }
 
-                if (response.ok) {
-                    showMessage('adminResult', 'success', '✅ Order marked as completed!');
-                    fetchAllOrders();
-                } else {
-                    showMessage('adminResult', 'error', '❌ Failed to update order');
-                }
-            } catch (error) {
-                showMessage('adminResult', 'error', `❌ Error: ${error.message}`);
-            }
-        }
+  $('historyForm').onsubmit = async event => {
+    event.preventDefault();
+    const id = $('historyId').value.trim();
+    if (!id) return say('historyError', 'Enter your student ID.', true);
+    say('historyError', '');
+    try {
+      const orders = await api(`/users/${encodeURIComponent(id)}/orders`);
+      showList('history', orders, 'No orders yet for this ID.', `${orders.length} order(s)`, false);
+    } catch (error) {
+      showList('history', [], '', '', false);
+      say('historyError', error.message, true);
+    }
+  };
 
-        // Helper function to show messages
-        function showMessage(elementId, type, message) {
-            const messageEl = document.getElementById(elementId);
-            messageEl.className = `message show ${type}`;
-            messageEl.innerHTML = message;
-        }
+  const staffHeaders = () => ({ 'X-Admin-Key': $('adminKey').value });
 
-        // Initialize on page load
-        window.addEventListener('load', () => {
-            calculateCost();
-        });
-    </script>
+  async function loadQueue() {
+    say('adminError', '');
+    try {
+      const orders = await api('/orders', { headers: staffHeaders() });
+      const waiting = orders.filter(order => order.status === 'pending').length;
+      showList('admin', orders, 'No orders yet.', `${waiting} waiting · ${orders.length - waiting} done`, true);
+    } catch (error) {
+      showList('admin', [], '', '', true);
+      say('adminError', error.message, true);
+    }
+  }
+
+  $('adminForm').onsubmit = event => { event.preventDefault(); loadQueue(); };
+
+  $('adminList').onclick = async event => {
+    const button = event.target.closest('.done');
+    if (!button) return;
+    button.disabled = true;
+    try {
+      await api(`/orders/${button.dataset.id}/status`, {
+        method: 'PATCH',
+        headers: { 'Content-Type': 'application/json', ...staffHeaders() },
+        body: JSON.stringify({ status: 'completed' })
+      });
+      await loadQueue();
+    } catch (error) {
+      button.disabled = false;
+      say('adminError', error.message, true);
+    }
+  };
+
+  // Prices come from the server, so they live in one place.
+  api('/prices').then(data => {
+    prices = data;
+    $('types').innerHTML = Object.keys(prices).map((type, index) => `
+      <label>
+        <input type="radio" name="type" value="${type}" ${index ? '' : 'checked'}>
+        <span><i style="background:${DOTS[type]}"></i><b>${NAMES[type]}</b><small>PHP ${prices[type]} a page</small></span>
+      </label>`).join('');
+    showCost();
+  }).catch(error => say('submitResult', error.message, true));
+</script>
 </body>
 </html>
